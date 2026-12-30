@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>G1 Personal</title><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' https: blob: data:;media-src blob: https:;connect-src 'self' https://services.leadconnectorhq.com;base-uri 'none';form-action 'none'">
+<meta name="theme-color" content="#04121d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="G1 Personal"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:dark;--bg:#04121d;--card:#0b2130;--line:#1f4256;--ink:#eaf8ff;--dim:#93b4c4;--go:#38d6ff;--gold:#ffb547;--ok:#3cffb4;--bad:#ff7a86}
+*{box-sizing:border-box;min-width:0}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:17px/1.45 Inter,system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#lock{min-height:86vh;display:grid;place-items:center;text-align:center}#lock main{width:min(92vw,340px)}#lock img{width:140px;border-radius:32px}h1{font-size:26px;margin:14px 0 6px}#lock p{margin:0 0 16px;color:var(--dim)}
+#lock input{width:100%;font-size:30px;letter-spacing:.4em;text-align:center;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--card)}#lock input.w{font-size:20px;letter-spacing:0}
+.big{width:100%;min-height:58px;margin-top:12px;border:0;border-radius:14px;background:var(--go);color:#02202c;font-weight:700;font-size:19px}.big:disabled{opacity:.45}.link{background:none;border:0;color:var(--go);padding:12px;min-height:44px}#e{color:var(--bad);min-height:1.5em;margin-top:12px}
+#app{max-width:560px;margin:0 auto}header{display:flex;align-items:center;gap:12px;margin-bottom:16px}header img{width:44px;border-radius:11px}header h1{margin:0;font-size:24px;flex:1}
+.pick{display:grid;place-items:center;align-content:center;text-align:center;gap:2px;min-height:150px;border:2px dashed var(--go);border-radius:18px;background:#38d6ff14;font-weight:700;font-size:21px;cursor:pointer}.pick small{font-weight:400;font-size:15px;color:var(--dim)}.pick:focus-within{outline:3px solid var(--gold)}
+.pics{display:flex;gap:10px;overflow-x:auto;padding:12px 0 2px}.pics:empty{display:none}.pics div{position:relative;flex:none}.pics img,.pics video{width:92px;height:120px;object-fit:cover;border-radius:12px;background:#000;display:block}.pics button{position:absolute;top:0;right:0;width:44px;height:44px;border:0;background:none;font-size:22px;text-shadow:0 0 6px #000,0 0 3px #000}
+label.t{display:block;margin:16px 0 6px;font-weight:600}textarea{width:100%;min-height:96px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);resize:vertical}
+.chs{display:flex;flex-wrap:wrap;gap:8px}.chs button{min-height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--dim)}.chs button[aria-pressed=true]{border-color:var(--go);background:#38d6ff26;color:var(--ink);font-weight:600}
+#msg{min-height:1.5em;margin:10px 0 0;color:var(--dim)}#msg.bad{color:var(--bad)}#msg.ok{color:var(--ok)}
+h2{font-size:19px;margin:30px 0 8px}.row{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}.row p{margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.row small{color:var(--dim)}.row b{display:block;font-size:15px;color:var(--go)}.row.hold{border-color:var(--gold)}.row.hold b{color:var(--gold)}.row.bad b{color:var(--bad)}.row.done b{color:var(--ok)}
+.two{display:flex;gap:8px;margin-top:10px}.two button{flex:1;min-height:46px;border-radius:12px;border:1px solid var(--line);background:none}.two button:first-child{border-color:var(--go);color:var(--go);font-weight:600}
+progress{width:100%;height:10px;accent-color:var(--go);margin-top:8px}.empty{color:var(--dim)}a.old{display:block;margin-top:26px;padding:14px;text-align:center;border:1px solid var(--line);border-radius:14px;color:var(--go);text-decoration:none}
+</style></head><body>
+<div id="lock"><main><img src="icon-192.png" alt="G1"><h1>G1 Personal</h1><p id="t">Opening…</p><form id="f" hidden><input id="p" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" aria-label="Code"><button id="b" class="big">Open</button></form><button id="n" class="link" hidden>Set up this phone</button><div id="e" role="status"></div></main></div>
+<div id="app" hidden>
+<header><img src="icon-192.png" alt=""><h1>Post</h1><button class="link" id="lk">Lock</button></header>
+<label class="pick"><span>Add a video or pictures</span><small>Goes to your personal side only</small><input id="file" type="file" accept="image/*,video/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+<div class="pics" id="pics"></div>
+<label class="t" for="words">What’s it about?</label><textarea id="words" placeholder="Say it how you’d say it. A few words is fine."></textarea>
+<label class="t">Where it goes</label><div class="chs" id="chs"></div>
+<button class="big" id="send">Post it</button><p id="msg" role="status"></p>
+<div id="q"></div>
+<div id="need"></div>
+<h2>Coming up</h2><div id="up"><p class="empty">Checking…</p></div>
+<h2>Posted</h2><div id="past"></div>
+<a class="old" href="https://claude.ai/artifact/NDSaF1qz3y2JfUqgKJYirM" target="_blank" rel="noopener">Body, food, sleep, money and coaches</a>
+</div>
+<script src="app.js"></script></body></html>
