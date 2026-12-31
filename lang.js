@@ -53,7 +53,7 @@ Good job|Buen trabajo|Bom trabalho|Ottimo lavoro|Bon travail|Gute Arbeit|よく�
 We're almost done|Ya casi terminamos|Estamos quase terminando|Abbiamo quasi finito|On a presque fini|Wir sind fast fertig|もうすぐ終わります ~ mō sugu owarimasu`]].map(([n,t])=>[n,t.split('\n').map(l=>l.split('|'))]);
 const K=Object.keys(L);let lg=null,Q=null,ch=0;
 const cur=()=>{lg||=localStorage.getItem('me_lang');return L[lg]?lg:null};
-const ph=(u,i)=>{constnam=x=>x.replaceAll('§',h.days().settings?.name||'…'),[t,s]=nam(U[u][1][i][K.indexOf(lg)+1]).split(' ~ ');return{en:nam(U[u][1][i][0]),t,s:s||''}};
+const ph=(u,i)=>{const nam=x=>x.replaceAll('§',h.days().settings?.name||'…'),[t,s]=nam(U[u][1][i][K.indexOf(lg)+1]).split(' ~ ');return{en:nam(U[u][1][i][0]),t,s:s||''}};
 const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const say=(t,slow)=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t),c=L[lg][1],vs=speechSynthesis.getVoices(),v=vs.find(v=>v.lang.replace('_','-')===c)||vs.find(v=>v.lang.slice(0,2)===lg);if(v)u.voice=v;u.lang=c;u.rate=slow?.6:.9;speechSynthesis.speak(u)}catch(_){}};
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
