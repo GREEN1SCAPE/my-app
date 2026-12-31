@@ -1,10 +1,10 @@
-'use strict';{
+'use strict';window.G1={hold:0,data:'7H5Z2uWytvZi3kEF59MC'};{
 const $=i=>document.getElementById(i),E=new TextEncoder(),D=new TextDecoder(),S=localStorage,API='https://services.leadconnectorhq.com',LOC='a2l59LcOOf3jGVVBgh8o',USER='6b1b181890ef9332be3be3af';
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 const b64=u=>btoa(String.fromCharCode(...u)),un=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 let KEY='',seen=Date.now(),busy=0,acc={},timer=0;
 /* ---- talking to the personal GHL ---- */
-const call=async(m,u,b)=>{const r=await fetch(API+u,{method:m,headers:{Authorization:'Bearer '+KEY,Version:'2021-07-28',Accept:'application/json',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});if(!r.ok){const e=Error('GHL '+r.status);e.status=r.status;throw e}return r.status===204?{}:r.json()};
+const call=async(m,u,b)=>{const r=await fetch(API+u,{method:m,headers:{Authorization:'Bearer '+KEY,Version:'2021-07-28',Accept:'application/json',...(b?{'Content-Type':'application/json'}:{})},body:b?JSON.stringify(b):undefined});if(!r.ok){const e=Error('GHL '+r.status);e.status=r.status;throw e}return r.status===204?{}:r.json().catch(()=>({}))};
 const SM='/social-media-posting/'+LOC,CH=[['youtube','YouTube',1],['instagram','Instagram',1],['threads','Threads',1],['linkedin','LinkedIn',1],['facebook','Facebook',0]],NAME=Object.fromEntries(CH);
 const accounts=async()=>{const a=(await call('GET',SM+'/accounts')).results.accounts;acc={};for(const x of a)if(NAME[x.platform]&&!x.isExpired&&!x.deleted)acc[x.platform]=x.id||x._id};
 /* ---- lock, same as G1 Bid ---- */
@@ -16,7 +16,7 @@ const ask=(t,b)=>{$('t').textContent=t;$('b').textContent=b;$('f').hidden=false;
 const tries=()=>JSON.parse(S.getItem('me_tries')||'{"n":0,"at":0}'),miss=x=>S.setItem('me_tries',JSON.stringify({n:x.n+1,at:Date.now()}));
 const wait=x=>{const w=x.n>=5?x.at+Math.min(36e5,3e4*2**(x.n-5))-Date.now():0;if(w>0)$('e').textContent='Too many tries. Wait '+Math.ceil(w/1000)+' seconds.';return w>0};
 const enter=raw=>{KEY=D.decode(raw);seen=Date.now();$('lock').hidden=true;$('app').hidden=false;$('p').value='';$('e').textContent='';start()};
-const lockNow=()=>{KEY='';clearInterval(timer);for(const i of['need','up','past','q'])$(i).replaceChildren();$('app').hidden=true;$('lock').hidden=false;codeForm()};
+const lockNow=()=>{KEY='';window.G1.stop?.();clearInterval(timer);for(const i of['need','up','past','q'])$(i).replaceChildren();$('app').hidden=true;$('lock').hidden=false;codeForm()};
 const codeForm=()=>{mode(0);ask('Enter your code.','Open');$('f').onsubmit=async e=>{e.preventDefault();const x=tries();if(wait(x))return;$('e').textContent='';let raw;try{raw=await unwrap($('p').value)}catch(_){miss(x);$('e').textContent='Wrong code.';$('p').value='';return}S.removeItem('me_tries');enter(raw)}};
 const setup=k=>{mode(1);$('n').hidden=true;ask('Type your setup password.','Next');$('f').onsubmit=async e=>{e.preventDefault();const x=tries();if(wait(x))return;$('e').textContent='Checking…';let raw;
   try{const u=un(k.slice(2)),K=await crypto.subtle.deriveKey({name:'PBKDF2',salt:u.slice(0,16),iterations:1000000,hash:'SHA-256'},await crypto.subtle.importKey('raw',E.encode($('p').value.trim().toLowerCase().replace(/\s+/g,' ')),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['decrypt']);raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(16,28)},K,u.slice(28)))}catch(_){miss(x);$('e').textContent='Wrong password.';$('p').value='';return}
@@ -35,7 +35,7 @@ const boot=()=>{
   codeForm()};
 /* 5 minutes without a touch locks it. Sending counts as in use. */
 for(const v of['pointerdown','keydown','scroll','input'])addEventListener(v,()=>{if(KEY&&Date.now()-seen<3e5)seen=Date.now()},{passive:true,capture:true});
-const idle=()=>{if(!KEY)return;if(busy){seen=Date.now();return}if(Date.now()-seen>=3e5)lockNow()};setInterval(idle,5000);document.addEventListener('visibilitychange',()=>{idle();if(!document.hidden&&KEY){refresh();drain()}});
+const idle=()=>{if(!KEY)return;if(busy||window.G1.hold){seen=Date.now();return}if(Date.now()-seen>=3e5)lockNow()};setInterval(idle,5000);document.addEventListener('visibilitychange',()=>{idle();if(!document.hidden&&KEY){refresh();drain()}});
 $('lk').onclick=()=>{if(busy)say('Still sending. It’ll lock when it’s done.');else lockNow()};
 /* ---- waiting line on the phone: nothing is lost if the signal drops ---- */
 let db_;const db=()=>db_||=new Promise((y,n)=>{const r=indexedDB.open('me',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'id'});r.onsuccess=()=>y(r.result);r.onerror=()=>{db_=null;n(r.error)}});
@@ -82,5 +82,5 @@ let turn=0;const refresh=async()=>{const me=++turn,now=Date.now(),D_=864e5;try{
     const g=group(sc,p=>p.scheduleDate).sort((a,b)=>a.at<b.at?-1:1);$('up').replaceChildren(...rest.map(p=>row('','Getting looked over',strip(p.summary),'Goes out by itself after that')),...g.slice(0,12).map(x=>row('',when(x.at),x.text,chs(x))),...(g.length>12?[el('p','empty','And '+(g.length-12)+' more.')]:[]));if(!rest.length&&!g.length)$('up').append(el('p','empty','Nothing lined up yet.'));
     const o=[...group(fa,p=>p.scheduleDate||p.publishedAt||p.createdAt),...group(pu,p=>p.publishedAt||p.scheduleDate)].sort((a,b)=>a.at<b.at?1:-1).slice(0,10);$('past').replaceChildren(...o.map(x=>row(x.err?'bad':'done',(x.err?'Didn’t post: ':'')+when(x.at),x.text,chs(x))));if(!o.length)$('past').append(el('p','empty','Nothing in the last 7 days.'))
   }catch(x){if(me===turn&&KEY)$('up').replaceChildren(el('p','empty',x.status===401?'This phone needs a new setup link.':'Couldn’t load this. Check your signal.'))}};
-const start=()=>{drawCh();drawPics();say('');accounts().catch(()=>{});refresh();drain();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh()},9e4)};
-boot()}
+const start=()=>{window.G1.start?.(call,KEY);drawCh();drawPics();say('');accounts().catch(()=>{});refresh();drain();clearInterval(timer);timer=setInterval(()=>{if(!document.hidden)refresh()},9e4)};
+addEventListener('load',boot)}
