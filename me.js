@@ -12,9 +12,9 @@ const usd=(n,c)=>'$'+(+n).toLocaleString('en-US',{minimumFractionDigits:c||0,max
 const TAG='G1P|';
 const pack=o=>{const u=E.encode(JSON.stringify(o));let s='';for(const b of u)s+=String.fromCharCode(b);return TAG+o.date+'|'+btoa(s).replace(/\+/g,'-').replace(/\//g,'_')};
 const open_=t=>{const m=String(t||'').match(/G1P\|([\w-]+)\|([\w-]+=*)/);if(!m)return null;try{return JSON.parse(D.decode(Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch(_){return null}};
-const LISTS=['meals','extra','weights','naps','eat'];
-const apply=(doc,o)=>{const d=doc?{...doc}:{date:o.d};if(o.k)d[o.k]=o.v;else if(o.put){const l=(d[o.l]||[]).filter(x=>x.id!==o.put.id);d[o.l]=[...l,o.put].sort((a,b)=>String(a.at)<String(b.at)?-1:1)}else if(o.del)d[o.l]=(d[o.l]||[]).filter(x=>x.id!==o.del);return d};
-const merge=(a,b)=>{const d={...b,...a};for(const l of LISTS)if(a[l]||b[l]){const m=new Map([...(b[l]||[]),...(a[l]||[])].map(x=>[x.id,x]));d[l]=[...m.values()].sort((x,y)=>String(x.at)<String(y.at)?-1:1)}return d};
+const LISTS=['meals','extra','weights','naps','eat','talk'];
+const apply=(doc,o)=>{const d=doc?{...doc}:{date:o.d};if(o.k)d[o.k]=o.v;else if(o.put){const l=(d[o.l]||[]).filter(x=>x.id!==o.put.id);d[o.l]=[...l,o.put].sort((a,b)=>String(a.at)<String(b.at)?-1:1)}else if(o.del){d[o.l]=(d[o.l]||[]).filter(x=>x.id!==o.del);d.gone=[...new Set([...(d.gone||[]),o.del])]}return d};
+const merge=(a,b)=>{const d={...b,...a};for(const l of LISTS)if(a[l]||b[l]){const m=new Map([...(b[l]||[]),...(a[l]||[])].map(x=>[x.id,x]));d[l]=[...m.values()].sort((x,y)=>String(x.at)<String(y.at)?-1:1)}if(a.gone||b.gone){d.gone=[...new Set([...(a.gone||[]),...(b.gone||[])])];for(const l of LISTS)if(d[l])d[l]=d[l].filter(x=>!d.gone.includes(x.id))}return d};
 let CALL=null,CID='',BASE={},DAYS={},OUT=[],BK=null,sending=0,again=0,epoch=0,loaded=0,state='';
 const seal=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},BK,E.encode(JSON.stringify(o))));return new Blob([iv,c])};
 const unseal=async b=>{const u=new Uint8Array(await b.arrayBuffer());return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},BK,u.slice(12))))};
@@ -108,13 +108,29 @@ const money=()=>{const s=set(),goal=+s.eatGoal||300,lim=+s.eatLimit||400,t=ymd()
   $('m-note').textContent=C?'Card numbers are from '+md(cAt)+'. Add what you’ve spent since then.':'Add it when you eat out.'};
 $('m-form').onsubmit=e=>{e.preventDefault();const a=+$('m-amt').value,w=$('m-what').value.trim().slice(0,80)||'Eating out';if(!(a>0&&a<5000)){$('m-msg').textContent='Type how much you spent, like 12.50.';return}$('m-msg').textContent='';$('m-amt').value=$('m-what').value='';save({d:ymd(),l:'eat',put:{id:id(),at:new Date().toISOString(),what:w,amt:Math.round(a*100)/100}})};
 /* ---- tabs ---- */
-const V={body,food,sleep,money},NAMES={body:'Body',food:'Food',sleep:'Sleep',money:'Money',post:'Post'};let tab='body';
-const draw=()=>{if(V[tab]&&CALL){const a=document.activeElement;if(tab==='body'&&a?.id==='reps')return;V[tab]()}};
-const show=t=>{tab=NAMES[t]?t:'body';S.setItem('me_tab',tab);for(const b of $('nav').children)b.setAttribute('aria-current',b.dataset.t===tab?'page':'false');for(const k in NAMES)$('v-'+k).hidden=k!==tab;$('head').textContent=NAMES[tab];$('sync').hidden=tab==='post';scrollTo(0,0);draw()};
+/* ---- what the coaches wrote (they work on the old page; it's carried over a few times a day) ---- */
+const coach=()=>{const c=DAYS.coach||{},t=ymd(),f=Object.values(c.food||{}).filter(x=>x?.text&&x.date===t).sort((a,b)=>a.at<b.at?1:-1),h=hr(new Date()),pick=c.food?.[h<10?'morning':h<17?'midday':'night'],n=pick?.date===t?pick:f[0];
+  $('f-coach').replaceChildren(...(n?[el('small','','From your Nutrition Coach'),el('p','',n.text)]:[]));$('f-coach').hidden=!n};
+/* ---- talk it out live: instructions he copies into ChatGPT or Claude, so it runs on a plan he already has ---- */
+const live=(at,name,ask)=>{if(at.contains(document.activeElement)||at.dataset.o)return;const b=el('div','row live'),x=el('textarea');x.readOnly=true;x.rows=5;x.value=ask();x.setAttribute('aria-label','Instructions for your '+name);const m=el('p','note','Copy these, paste them in, send, then tap the voice button.'),
+    c=btn('big','Copy the instructions',async()=>{x.value=ask();try{await navigator.clipboard.writeText(x.value);c.textContent='Copied';setTimeout(()=>c.textContent='Copy the instructions',2500)}catch(_){x.focus();x.select();m.textContent='Hold your finger on the words above and tap Copy.'}}),t=el('div','two');
+  for(const[n,u]of[['Open ChatGPT','https://chatgpt.com/'],['Open Claude','https://claude.ai/new']]){const a=el('a','',n);a.href=u;a.target='_blank';a.rel='noopener noreferrer';t.append(a)}
+  b.append(x,c,t,m);b.hidden=true;const o=btn('do wide','Talk it out live: '+name,()=>{b.hidden=!b.hidden;if(b.hidden)delete at.dataset.o;else{at.dataset.o=1;x.value=ask()}});at.replaceChildren(o,b)};
+const VOICE=' Let’s do this by voice: keep every turn to one or two short sentences, ask me one thing at a time, wait for my answer, and be straight with me. Start by asking me how today went.';
+const tot=k=>Math.round((DAYS[ymd()]?.meals||[]).reduce((a,x)=>a+(+x[k]||0),0));
+const ASK={body:['Fitness coach',()=>{const t=ymd();return'Be my fitness coach. My daily routine is: '+due(t).map(m=>m[1]+' ('+m[2]+')').join('; ')+'. Today I’ve done '+(due(t).filter(m=>DAYS[t]?.[m[0]]).map(m=>m[1]).join(', ')||'nothing yet')+'. Help me finish, fix my form, and stay safe.'+VOICE}],
+  food:['Nutrition coach',()=>'Be my nutrition coach. My daily goal is '+(set().calories||1900)+' calories and '+(set().protein||150)+' grams of protein. Today I ate: '+((DAYS[ymd()]?.meals||[]).map(x=>x.what+' ('+Math.round(x.cal)+' cal)').join('; ')||'nothing logged yet')+'. That’s '+tot('cal')+' calories and '+tot('protein')+' grams of protein. I work outside and I’m busy, so keep the food simple.'+VOICE],
+  sleep:['Sleep coach',()=>{const L=DAYS[add(ymd(),-1)],m=mins(L);return'Be my sleep coach. My goal is asleep by 10 PM and 7 to 8 hours. Last night: '+(m?hm(m)+', '+tm(L.bed)+' to '+tm(L.wake):'I didn’t log it')+'. Help me wind down and get to bed on time.'+VOICE}],
+  money:['Money coach',()=>'Be my personal money coach. My goal is to keep eating out under '+usd(set().eatGoal||300)+' a month. '+[...$('m-top').children].map(b=>[...b.children].filter(x=>!x.classList.contains('bar')).map(x=>x.textContent).join(': ')).join('. ')+'. Help me spend less eating out without making life boring.'+VOICE]};
+for(const k in ASK){const d=el('div','talkbox');d.id='l-'+k;$('v-'+k).append(d)}
+const TALK=window.makeTalk({live,$,el,btn,row,stat,dots,save,id,ymd,add,sure,tm,days:()=>DAYS});
+const V={body,food:()=>{food();coach()},sleep,money,talk:TALK.draw},NAMES={body:'Body',food:'Food',sleep:'Sleep',money:'Money',talk:'Talk',post:'Post'};let tab='body';
+const draw=()=>{if(V[tab]&&CALL){const a=document.activeElement;if(tab==='body'&&a?.id==='reps')return;V[tab]();if(ASK[tab])live($('l-'+tab),...ASK[tab])}};
+const show=t=>{if(t!=='talk')TALK.stop();tab=NAMES[t]?t:'body';S.setItem('me_tab',tab);for(const b of $('nav').children)b.setAttribute('aria-current',b.dataset.t===tab?'page':'false');for(const k in NAMES)$('v-'+k).hidden=k!==tab;$('head').textContent=NAMES[tab];$('sync').hidden=tab==='post';scrollTo(0,0);draw()};
 for(const b of $('nav').children)b.onclick=()=>show(b.dataset.t);
 let day=ymd(),poll=0;const turnDay=()=>{if(day!==ymd()){day=ymd();draw()}};
 window.G1.start=async(call,key)=>{const me=++epoch;CALL=call;CID=window.G1.data;OUT=[];BASE={};DAYS={};loaded=0;status('');show(S.getItem('me_tab')||'body');
   try{BK=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',E.encode('days|'+key)),'AES-GCM',false,['encrypt','decrypt']);const[d,o]=await Promise.all([kv('days'),kv('out')]);if(me!==epoch)return;if(d)BASE=await unseal(d).catch(()=>({}));if(o)OUT=[...await unseal(o).catch(()=>[]),...OUT];if(me!==epoch)return;build();draw()}catch(_){}
   load();clearInterval(poll);poll=setInterval(()=>{turnDay();if(!document.hidden)load()},12e4)};
-window.G1.stop=()=>{epoch++;stopT();clearInterval(poll);CALL=null;BK=null;BASE={};DAYS={};OUT=[];closeF();for(const i of['b-top','b-moves','b-extra','b-week','w-top','w-line','w-list','f-top','f-list','f-sug','s-top','s-act','s-week','m-top','m-list'])$(i).replaceChildren();for(const i of['b-msg','w-msg','s-msg','m-msg','m-note','sync'])$(i).textContent=''};
+window.G1.stop=()=>{epoch++;stopT();TALK.stop();clearInterval(poll);CALL=null;BK=null;BASE={};DAYS={};OUT=[];closeF();for(const i of['b-top','b-moves','b-extra','b-week','w-top','w-line','w-list','f-top','f-list','f-sug','f-coach','s-top','s-act','s-week','m-top','m-list',...Object.keys(ASK).map(k=>'l-'+k),'t-live','t-live2','t-top','t-lang','t-now','t-min','t-dare','t-picks','t-log','t-week'])$(i).replaceChildren(),delete $(i).dataset.o;for(const i of['b-msg','w-msg','s-msg','m-msg','m-note','sync'])$(i).textContent=''};
 addEventListener('online',()=>{if(CALL)load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CALL){turnDay();load()}})}
