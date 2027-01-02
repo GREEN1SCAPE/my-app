@@ -31,7 +31,7 @@ $('g-form').onsubmit=e=>{e.preventDefault();const a=+$('g-amt').value;if(!(a>0&&
 const clear=()=>{turn++;M='';K=null;F=null;T=null;busy=0;for(const i of['g-board','g-go','g-quick','g-list','g-sts'])$(i).replaceChildren();$('g-form').hidden=true;$('g-amt').value=$('g-what').value='';$('g-msg').textContent=$('g-err').textContent=''};
 const start=async key=>{clear();const me=turn,k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+key)),'AES-GCM',false,['decrypt']);if(me===turn){K=k;draw()}};
 const draw=async()=>{track();if(!K||F||busy||$('v-goals').hidden)return;busy=1;const me=turn;$('g-msg').textContent='Opening your board…';
-  try{const r=await fetch('board.bin');if(!r.ok)throw Error('net');const u=new Uint8Array(await r.arrayBuffer()),h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12)));if(me!==turn)return;
+  try{const r=await fetch('board.bin?v=8');if(!r.ok)throw Error('net');const u=new Uint8Array(await r.arrayBuffer()),h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12)));if(me!==turn)return;
     T=JSON.parse(h.match(/<script type="application\/json" id="track">(.*?)<\/script>/s)[1]);track();
     const f=document.createElement('iframe');f.title='Money board';f.scrolling='no';f.onload=()=>{const d=f.contentDocument,w=f.contentWindow;if(!d||!d.body)return;
       const fit=()=>{f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+'px'};new w.ResizeObserver(fit).observe(d.body);fit();
