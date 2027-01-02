@@ -24,7 +24,7 @@ const track=()=>{if(!T)return;const t=ymd(),live=T.goals.filter(g=>g.to>=t),g=li
   const pick=el('div','gs');pick.id='g-pick';for(const x of live){const b=btn('','',()=>save({d:'settings',k:'goal',v:x.id}));b.append(el('small','',x.name),el('b','',usd(x.amt)));b.setAttribute('aria-pressed',x===g);pick.append(b)}
   const mo=el('div','mos');mo.id='g-mos';for(const x of ms){const b=btn('','',()=>{M=x===cur?'':x.k;track()});b.append(el('small','',x.name),el('b','',usd(Math.round(x.amt))),el('span','',x.z<t?'got '+usd(sum(x.a,x.z)):usd(Math.ceil(x.per-1e-6))+' a day'));b.setAttribute('aria-pressed',x===m);mo.append(b)}
   const c=el('div','go');$('g-hunt').replaceChildren();
-  if(m.z<t){const d=Math.round(got-m.amt);if(d>=0)c.classList.add('up');c.append(el('small','',m.name+(d>=0?': you beat it by':': you missed it by')),el('b','',usd(Math.abs(d))),el('p','','You brought in '+usd(got)+' of '+usd(Math.round(m.amt))+'.'))}
+  if(m.z<t){const d=Math.round(got-m.amt);c.classList.add(d>=0?'up':'miss');c.append(el('small','',m.name+(d>=0?': you beat it by':': you missed it by')),el('b','',usd(Math.abs(d))),el('p','','You brought in '+usd(got)+' of '+usd(Math.round(m.amt))+'.'))}
   else if(m!==cur&&m.a>t){const d=Math.ceil(m.per-1e-6);c.classList.add('later');c.append(el('small','','Every work day in '+m.name),el('b','',usd(d)),el('p','','Any one of these mixes gets you there:'),ways(d,m))}
   else if(up){c.classList.add('up');c.append(el('small','','You’re on track. You’re ahead by'),el('b','',usd(Math.floor(-p.short))),el('p','','Everything you bring in now is extra.'))}
   else{c.append(el('small','',p.before>1?'You’re behind. Go get':'Go get'),el('b','',usd(s)),el('p','','Any one of these mixes gets you there:'),ways(s,cur),el('p','','Go hit the doors.'));if(p.before>1)c.append(el('p','',usd(Math.ceil(p.before))+' of it is from the days before today.'))}
@@ -36,7 +36,7 @@ $('g-form').onsubmit=e=>{e.preventDefault();const a=+$('g-amt').value;if(!(a>0&&
 const clear=()=>{turn++;M='';K=null;F=null;T=null;busy=0;for(const i of['g-board','g-go','g-hunt','g-quick','g-list','g-sts'])$(i).replaceChildren();$('g-form').hidden=true;$('g-amt').value=$('g-what').value='';$('g-msg').textContent=$('g-err').textContent=''};
 const start=async key=>{clear();const me=turn,k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode('board|'+key)),'AES-GCM',false,['decrypt']);if(me===turn){K=k;draw()}};
 const draw=async()=>{track();if(!K||F||busy||$('v-goals').hidden)return;busy=1;const me=turn;$('g-msg').textContent='Opening your board…';
-  try{const r=await fetch('board.bin?v=19');if(!r.ok)throw Error('net');const u=new Uint8Array(await r.arrayBuffer()),h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12)));if(me!==turn)return;
+  try{const r=await fetch('board.bin?v=20');if(!r.ok)throw Error('net');const u=new Uint8Array(await r.arrayBuffer()),h=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},K,u.slice(12)));if(me!==turn)return;
     T=JSON.parse(h.match(/<script type="application\/json" id="track">(.*?)<\/script>/s)[1]);track();
     const f=document.createElement('iframe');f.title='Money board';f.scrolling='no';f.onload=()=>{const d=f.contentDocument,w=f.contentWindow;if(!d||!d.body)return;
       const fit=()=>{f.style.height=Math.ceil(d.body.getBoundingClientRect().height)+'px'};new w.ResizeObserver(fit).observe(d.body);fit();
