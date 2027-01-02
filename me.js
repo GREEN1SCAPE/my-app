@@ -12,7 +12,7 @@ const usd=(n,c)=>'$'+(+n).toLocaleString('en-US',{minimumFractionDigits:c||0,max
 const TAG='G1P|';
 const pack=o=>{const u=E.encode(JSON.stringify(o));let s='';for(const b of u)s+=String.fromCharCode(b);return TAG+o.date+'|'+btoa(s).replace(/\+/g,'-').replace(/\//g,'_')};
 const open_=t=>{const m=String(t||'').match(/G1P\|([\w-]+)\|([\w-]+=*)/);if(!m)return null;try{return JSON.parse(D.decode(Uint8Array.from(atob(m[2].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))))}catch(_){return null}};
-const LISTS=['meals','extra','weights','naps','eat','talk'];
+const LISTS=['meals','extra','weights','naps','eat','talk','won'];
 const apply=(doc,o)=>{const d=doc?{...doc}:{date:o.d};if(o.k)d[o.k]=o.v;else if(o.put){const l=(d[o.l]||[]).filter(x=>x.id!==o.put.id);d[o.l]=[...l,o.put].sort((a,b)=>String(a.at)<String(b.at)?-1:1)}else if(o.del){d[o.l]=(d[o.l]||[]).filter(x=>x.id!==o.del);d.gone=[...new Set([...(d.gone||[]),o.del])]}return d};
 const merge=(a,b)=>{const d={...b,...a};for(const l of LISTS)if(a[l]||b[l]){const m=new Map([...(b[l]||[]),...(a[l]||[])].map(x=>[x.id,x]));d[l]=[...m.values()].sort((x,y)=>String(x.at)<String(y.at)?-1:1)}if(a.gone||b.gone){d.gone=[...new Set([...(a.gone||[]),...(b.gone||[])])];for(const l of LISTS)if(d[l])d[l]=d[l].filter(x=>!d.gone.includes(x.id))}return d};
 let CALL=null,CID='',BASE={},DAYS={},OUT=[],BK=null,sending=0,again=0,epoch=0,loaded=0,state='';
@@ -124,13 +124,14 @@ const ASK={body:['Fitness coach',()=>{const t=ymd();return'Be my fitness coach. 
   money:['Money coach',()=>'Be my personal money coach. My goal is to keep eating out under '+usd(set().eatGoal||300)+' a month. '+[...$('m-top').children].map(b=>[...b.children].filter(x=>!x.classList.contains('bar')).map(x=>x.textContent).join(': ')).join('. ')+'. Help me spend less eating out without making life boring.'+VOICE]};
 for(const k in ASK){const d=el('div','talkbox');d.id='l-'+k;$('v-'+k).append(d)}
 const TALK=window.makeTalk({live,$,el,btn,row,stat,dots,save,id,ymd,add,sure,tm,days:()=>DAYS});
-const V={body,food:()=>{food();coach()},sleep,money,talk:TALK.draw},NAMES={body:'Body',food:'Food',sleep:'Sleep',money:'Money',talk:'Talk',post:'Post'};let tab='body';
+const GOALS=window.makeGoals({$,el,btn,row,sure,save,id,ymd,add,tm,days:()=>DAYS});
+const V={goals:GOALS.draw,body,food:()=>{food();coach()},sleep,money,talk:TALK.draw},NAMES={goals:'Goals',body:'Body',food:'Food',sleep:'Sleep',money:'Money',talk:'Talk',post:'Post'};let tab='goals';
 const draw=()=>{if(V[tab]&&CALL){const a=document.activeElement;if(tab==='body'&&a?.id==='reps')return;V[tab]();if(ASK[tab])live($('l-'+tab),...ASK[tab])}};
-const show=t=>{if(t!=='talk')TALK.stop();tab=NAMES[t]?t:'body';S.setItem('me_tab',tab);for(const b of $('nav').children)b.setAttribute('aria-current',b.dataset.t===tab?'page':'false');for(const k in NAMES)$('v-'+k).hidden=k!==tab;$('head').textContent=NAMES[tab];$('sync').hidden=tab==='post';scrollTo(0,0);draw()};
+const show=t=>{if(t!=='talk')TALK.stop();tab=NAMES[t]?t:'goals';S.setItem('me_tab',tab);for(const b of $('nav').children)b.setAttribute('aria-current',b.dataset.t===tab?'page':'false');for(const k in NAMES)$('v-'+k).hidden=k!==tab;$('head').textContent=NAMES[tab];$('sync').hidden=tab==='post';scrollTo(0,0);draw()};
 for(const b of $('nav').children)b.onclick=()=>show(b.dataset.t);
 let day=ymd(),poll=0;const turnDay=()=>{if(day!==ymd()){day=ymd();draw()}};
-window.G1.start=async(call,key)=>{const me=++epoch;CALL=call;CID=window.G1.data;OUT=[];BASE={};DAYS={};loaded=0;status('');show(S.getItem('me_tab')||'body');
+window.G1.start=async(call,key)=>{const me=++epoch;CALL=call;CID=window.G1.data;OUT=[];BASE={};DAYS={};loaded=0;status('');show('goals');GOALS.start(key).catch(()=>{});
   try{BK=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',E.encode('days|'+key)),'AES-GCM',false,['encrypt','decrypt']);const[d,o]=await Promise.all([kv('days'),kv('out')]);if(me!==epoch)return;if(d)BASE=await unseal(d).catch(()=>({}));if(o)OUT=[...await unseal(o).catch(()=>[]),...OUT];if(me!==epoch)return;build();draw()}catch(_){}
   load();clearInterval(poll);poll=setInterval(()=>{turnDay();if(!document.hidden)load()},12e4)};
-window.G1.stop=()=>{epoch++;stopT();TALK.stop();clearInterval(poll);CALL=null;BK=null;BASE={};DAYS={};OUT=[];closeF();for(const i of['b-top','b-moves','b-extra','b-week','w-top','w-line','w-list','f-top','f-list','f-sug','f-coach','s-top','s-act','s-week','m-top','m-list',...Object.keys(ASK).map(k=>'l-'+k),'t-live','t-live2','t-top','t-lang','t-now','t-min','t-dare','t-picks','t-log','t-week'])$(i).replaceChildren(),delete $(i).dataset.o;for(const i of['b-msg','w-msg','s-msg','m-msg','m-note','sync'])$(i).textContent=''};
+window.G1.stop=()=>{epoch++;GOALS.clear();stopT();TALK.stop();clearInterval(poll);CALL=null;BK=null;BASE={};DAYS={};OUT=[];closeF();for(const i of['b-top','b-moves','b-extra','b-week','w-top','w-line','w-list','f-top','f-list','f-sug','f-coach','s-top','s-act','s-week','m-top','m-list',...Object.keys(ASK).map(k=>'l-'+k),'t-live','t-live2','t-top','t-lang','t-now','t-min','t-dare','t-picks','t-log','t-week'])$(i).replaceChildren(),delete $(i).dataset.o;for(const i of['b-msg','w-msg','s-msg','m-msg','m-note','sync'])$(i).textContent=''};
 addEventListener('online',()=>{if(CALL)load()});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CALL){turnDay();load()}})}
