@@ -14,7 +14,7 @@ const track=()=>{if(!T)return;const t=ymd(),live=T.goals.filter(g=>g.to>=t),g=li
   const pick=el('div','chs');pick.id='g-pick';for(const x of live){const b=btn('',x.name,()=>save({d:'settings',k:'goal',v:x.id}));b.setAttribute('aria-pressed',x===g);pick.append(b)}
   const c=el('div','go'+(up?' up':''));c.append(el('small','',up?'You’re on track. You’re ahead by':p.before>1?'You’re behind. Go get':'Go get'),el('b','',usd(Math.abs(up?Math.floor(-p.short):s))));
   if(up)c.append(el('p','','Everything you bring in now is extra.'));
-  else{const j=Math.ceil(s/T.job),m=Math.ceil(s/T.mini);c.append(el('p','',(s<=T.mini?'That’s one Mini.':`That’s ${j} ${j===1?'job':'jobs'} at ${usd(T.job)}, or ${m} Minis at ${usd(T.mini)}.`)+' Go hit the doors.'));if(p.before>1)c.append(el('p','',usd(Math.ceil(p.before))+' of it is from the days before today.'))}
+  else{const w=el('div','ways');for(const a of T.prices||[T.job,T.mini]){const b=el('div');b.append(el('strong','',Math.ceil(s/a)),el('span','','at '+usd(a)));w.append(b)}c.append(el('p','','Any one of these gets you there:'),w,el('p','','Go hit the doors.'));if(p.before>1)c.append(el('p','',usd(Math.ceil(p.before))+' of it is from the days before today.'))}
   $('g-go').replaceChildren(pick,c);$('g-form').hidden=false;
   if(!$('g-quick').children.length)$('g-quick').replaceChildren(...T.quick.map(a=>btn('',usd(a),()=>{$('g-amt').value=a;$('g-what').focus()})));
   $('g-list').replaceChildren(...(days()[t]?.won||[]).map(x=>row(x.what,tm(x.at),el('span','amt',usd(x.amt,1)),sure('Remove',()=>save({d:t,l:'won',del:x.id})))));
